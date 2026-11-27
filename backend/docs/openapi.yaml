@@ -1,0 +1,508 @@
+openapi: 3.1.0
+info:
+  title: GrainTwin Backend API
+  version: 1.0.0
+  description: >
+    Public Node/Express API for GrainTwin. No user, API, or device authentication
+    is enabled. Do not expose this service directly to an untrusted network.
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development
+tags:
+  - name: Health
+  - name: Devices
+  - name: Silos
+  - name: Storage cycles
+  - name: Grain profiles
+  - name: Telemetry
+  - name: Alerts
+  - name: Analytics
+  - name: Actuators
+  - name: Forecasts
+paths:
+  /health:
+    get:
+      tags: [Health]
+      security: []
+      responses:
+        "200":
+          description: Liveness status
+  /health/ready:
+    get:
+      tags: [Health]
+      security: []
+      responses:
+        "200":
+          description: Service and database are ready
+        "503":
+          description: A dependency is unavailable
+  /devices:
+    get:
+      tags: [Devices]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - in: query
+          name: siloId
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      responses:
+        "200":
+          description: Paginated device list; this endpoint is public
+    post:
+      tags: [Devices]
+      description: Public device registration; no device credential is created or returned.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceInput"
+      responses:
+        "201":
+          description: Registered device
+  /devices/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Devices]
+      responses:
+        "200": { description: Device details }
+        "404": { description: Device not found }
+    patch:
+      tags: [Devices]
+      description: Public device update. Changing assignment or active status closes the current device connection.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DevicePatch"
+      responses:
+        "200": { description: Updated device }
+    delete:
+      tags: [Devices]
+      description: Public soft deactivation
+      responses:
+        "200": { description: Deactivated device }
+  /silos:
+    get:
+      tags: [Silos]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200": { description: Paginated silo list }
+    post:
+      tags: [Silos]
+      description: Public silo creation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SiloInput"
+      responses:
+        "201": { description: Created silo }
+  /silos/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [Silos]
+      description: Public silo update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SiloPatch"
+      responses:
+        "200": { description: Updated silo }
+    delete:
+      tags: [Silos]
+      description: Public silo deactivation
+      responses:
+        "200": { description: Deactivated silo }
+  /storage-cycles:
+    get:
+      tags: [Storage cycles]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200": { description: Paginated cycle list }
+    post:
+      tags: [Storage cycles]
+      description: Public storage-cycle creation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StorageCycleInput"
+      responses:
+        "201": { description: Created storage cycle }
+  /storage-cycles/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [Storage cycles]
+      description: Public storage-cycle update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StorageCyclePatch"
+      responses:
+        "200": { description: Updated storage cycle }
+    delete:
+      tags: [Storage cycles]
+      description: Public storage-cycle deletion
+      responses:
+        "204": { description: Storage cycle deleted }
+  /grain-profiles:
+    get:
+      tags: [Grain profiles]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200": { description: Paginated grain profile list }
+    post:
+      tags: [Grain profiles]
+      description: Public grain-profile creation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrainProfileInput"
+      responses:
+        "201": { description: Created grain profile }
+  /grain-profiles/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [Grain profiles]
+      description: Public grain-profile update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrainProfilePatch"
+      responses:
+        "200": { description: Updated grain profile }
+    delete:
+      tags: [Grain profiles]
+      description: Public grain-profile deletion
+      responses:
+        "204": { description: Grain profile deleted }
+  /telemetry:
+    get:
+      tags: [Telemetry]
+      parameters:
+        - in: query
+          name: siloId
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        - in: query
+          name: cycleId
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        - in: query
+          name: deviceId
+          schema: { type: string }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 500, default: 200 }
+      responses:
+        "200": { description: Bounded latest telemetry records }
+  /alerts:
+    get:
+      tags: [Alerts]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200": { description: Paginated public alerts }
+  /alerts/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Alerts]
+      responses:
+        "200": { description: Public alert }
+  /alerts/{id}/acknowledge:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Alerts]
+      summary: Acknowledge alert
+      description: Public alert acknowledgement
+      responses:
+        "200": { description: Acknowledged alert; emits alert:updated }
+  /analytics/summary:
+    get:
+      tags: [Analytics]
+      parameters:
+        - in: query
+          name: siloId
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        - in: query
+          name: cycleId
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        - in: query
+          name: from
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          schema: { type: string, format: date-time }
+      responses:
+        "200": { description: Server-computed metrics and risk counts for the selected silo, cycle, and date range }
+  /reports:
+    get:
+      tags: [Analytics]
+      parameters:
+        - in: query
+          name: siloId
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        - in: query
+          name: cycleId
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        - in: query
+          name: from
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          schema: { type: string, format: date-time }
+        - $ref: "#/components/parameters/Page"
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+      responses:
+        "200": { description: Server-filtered telemetry, alerts, analysis, summary metrics, and paginated result sets }
+        "422": { description: Invalid query or reversed date range }
+  /secondary-analysis:
+    get:
+      tags: [Analytics]
+      parameters:
+        - in: query
+          name: cycleId
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 200, default: 100 }
+      responses:
+        "200": { description: Experimental interpretation and deterministic risk result }
+  /forecasts:
+    get:
+      tags: [Forecasts]
+      parameters:
+        - in: query
+          name: cycleId
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200": { description: Persisted experimental forecasts and provider-enabled state }
+  /forecasts/trends:
+    get:
+      tags: [Forecasts]
+      parameters:
+        - in: query
+          name: cycleId
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        - in: query
+          name: metric
+          schema: { type: string, enum: [temperatureC, humidityPercent] }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 500, default: 200 }
+      responses:
+        "200": { description: Measured telemetry and experimental forecast records in separate arrays }
+  /actuator-commands:
+    post:
+      tags: [Actuators]
+      description: Public manual command. AUTO fan control is disabled; deterministic measured-data risk may separately send indicator-only commands to connected devices.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActuatorCommandInput"
+      responses:
+        "201": { description: Queued command and expiry time }
+        "409": { description: AUTO mode is disabled }
+        "503": { description: Device is offline }
+  /actuator-commands/{commandId}:
+    parameters:
+      - in: path
+        name: commandId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Actuators]
+      responses:
+        "200": { description: Command state }
+        "404": { description: Command not found }
+components:
+  parameters:
+    Id:
+      in: path
+      name: id
+      required: true
+      schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+    Page:
+      in: query
+      name: page
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      in: query
+      name: limit
+      schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+  schemas:
+    DeviceInput:
+      type: object
+      additionalProperties: false
+      required: [deviceId, name]
+      properties:
+        deviceId: { type: string, minLength: 1, maxLength: 120 }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        siloId: { type: [string, "null"], pattern: "^[a-fA-F0-9]{24}$" }
+        firmwareVersion: { type: string, maxLength: 80 }
+        active: { type: boolean }
+    DevicePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        siloId: { type: [string, "null"], pattern: "^[a-fA-F0-9]{24}$" }
+        firmwareVersion: { type: string, maxLength: 80 }
+        active: { type: boolean }
+    SiloInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        location: { type: string, maxLength: 240 }
+        capacityKg: { type: [number, "null"], minimum: 0 }
+        active: { type: boolean }
+    SiloPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        location: { type: string, maxLength: 240 }
+        capacityKg: { type: [number, "null"], minimum: 0 }
+        active: { type: boolean }
+    StorageCycleInput:
+      type: object
+      additionalProperties: false
+      required: [siloId, grainProfileId, startedAt]
+      properties:
+        siloId: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        grainProfileId: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: [string, "null"], format: date-time }
+        status: { type: string, enum: [active, closed], default: active }
+    StorageCyclePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        grainProfileId: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: [string, "null"], format: date-time }
+        status: { type: string, enum: [active, closed] }
+    GrainProfileInput:
+      type: object
+      additionalProperties: false
+      required: [name, temperatureWarningC, humidityWarningPercent, configurationVersion]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        temperatureWarningC: { type: number, minimum: -50, maximum: 100 }
+        humidityWarningPercent: { type: number, minimum: 0, maximum: 100 }
+        grainMoistureWarningPercent: { type: [number, "null"], minimum: 0, maximum: 100 }
+        sourceReferences:
+          type: array
+          maxItems: 30
+          items: { type: string, maxLength: 500 }
+        configurationVersion: { type: string, minLength: 1, maxLength: 80 }
+        validationStatus: { type: string, enum: [draft, validated], default: draft }
+    GrainProfilePatch:
+      type: object
+      additionalProperties: false
+      description: At least one property is required; all properties are optional for PATCH.
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        temperatureWarningC: { type: number, minimum: -50, maximum: 100 }
+        humidityWarningPercent: { type: number, minimum: 0, maximum: 100 }
+        grainMoistureWarningPercent: { type: [number, "null"], minimum: 0, maximum: 100 }
+        sourceReferences:
+          type: array
+          maxItems: 30
+          items: { type: string, maxLength: 500 }
+        configurationVersion: { type: string, minLength: 1, maxLength: 80 }
+        validationStatus: { type: string, enum: [draft, validated] }
+    Telemetry:
+      type: object
+      additionalProperties: false
+      required: [type, deviceId, siloId, cycleId, messageId, timestamp, temperatureC, humidityPercent, mq135Raw, mq7Raw, sensorStatus]
+      properties:
+        type: { type: string, const: telemetry }
+        deviceId: { type: string, minLength: 1, maxLength: 120 }
+        siloId: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        cycleId: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        messageId: { type: string, minLength: 1, maxLength: 128 }
+        timestamp: { type: string, format: date-time }
+        temperatureC: { type: number, minimum: -80, maximum: 150 }
+        humidityPercent: { type: number, minimum: 0, maximum: 100 }
+        probeTemperatureC: { type: [number, "null"], minimum: -80, maximum: 150 }
+        mq135Raw: { type: integer, minimum: 0, maximum: 65535 }
+        mq7Raw: { type: integer, minimum: 0, maximum: 65535 }
+        sensorStatus:
+          type: object
+          additionalProperties: false
+          required: [sht41, ds18b20]
+          properties:
+            sht41: { type: string, enum: [ok, missing, fault] }
+            ds18b20: { type: string, enum: [ok, missing, fault] }
+        firmwareVersion: { type: string, maxLength: 80 }
+        deviceStatus: { type: string, maxLength: 80 }
+        fanState: { type: string, enum: [on, off] }
+        fanMode: { type: string, enum: [auto, manual] }
+        leds:
+          type: object
+          additionalProperties: false
+          required: [green, yellow, red]
+          properties:
+            green: { type: boolean }
+            yellow: { type: boolean }
+            red: { type: boolean }
+        buzzerState: { type: boolean }
+        externalTemperatureC: { type: [number, "null"], minimum: -80, maximum: 150 }
+        externalHumidityPercent: { type: [number, "null"], minimum: 0, maximum: 100 }
+    ActuatorCommandInput:
+      type: object
+      additionalProperties: false
+      required: [deviceId, mode]
+      properties:
+        deviceId: { type: string, minLength: 1, maxLength: 120 }
+        mode: { type: string, enum: [manual, auto] }
+        actuators:
+          type: object
+          properties:
+            fan: { type: string, enum: [on, off] }
+            buzzer: { type: boolean }
+            leds:
+              type: object
+              required: [green, yellow, red]
+              properties:
+                green: { type: boolean }
+                yellow: { type: boolean }
+                red: { type: boolean }
+        ttlMs: { type: integer, minimum: 1000, maximum: 300000 }
