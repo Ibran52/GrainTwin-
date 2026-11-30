@@ -1,0 +1,42 @@
+#pragma once
+
+#include "graintwin_secrets.h"
+
+#ifndef GRAINTWIN_SETUP_AP_SSID
+#define GRAINTWIN_SETUP_AP_SSID "GrainTwin_Setup"
+#endif
+
+#ifndef GRAINTWIN_DEFAULT_BACKEND_URL
+#define GRAINTWIN_DEFAULT_BACKEND_URL "http://192.168.2.203:8000/api/v1/telemetry"
+#endif
+
+#ifndef GRAINTWIN_DEVICE_ID
+#define GRAINTWIN_DEVICE_ID "graintwin-001"
+#endif
+
+#ifndef GRAINTWIN_WIFI_RESET_PIN
+#define GRAINTWIN_WIFI_RESET_PIN 0
+#endif
+
+#ifndef GRAINTWIN_WIFI_CONNECT_TIMEOUT_MS
+#define GRAINTWIN_WIFI_CONNECT_TIMEOUT_MS 30000UL
+#endif
+
+#ifndef GRAINTWIN_MAX_WIFI_RETRIES
+#define GRAINTWIN_MAX_WIFI_RETRIES 5
+#endif
+
+#ifndef GRAINTWIN_RECOVERY_FAILURE_THRESHOLD
+#define GRAINTWIN_RECOVERY_FAILURE_THRESHOLD 5
+#endif
+
+#ifndef GRAINTWIN_FAN_TEMP_THRESHOLD_C
+#define GRAINTWIN_FAN_TEMP_THRESHOLD_C 30.0f
+#endif
+
+#ifndef GRAINTWIN_FAN_MOISTURE_THRESHOLD_PCT
+#define GRAINTWIN_FAN_MOISTURE_THRESHOLD_PCT 14.0f
+#endif
+
+static_assert(sizeof(GRAINTWIN_SETUP_AP_PASSWORD) - 1 >= 8,
+              "The provisioning AP password must have at least 8 characters");
